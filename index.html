@@ -1,0 +1,224 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chomp Game Custom - 융합수학대전</title>
+    <style>
+        body {
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: #fcfaf8;
+            color: #3e2723;
+        }
+        .container {
+            background: white;
+            padding: 2.5rem;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(78, 52, 46, 0.15);
+            text-align: center;
+            width: 95%;
+            max-width: 800px;
+        }
+        h1 { color: #4e342e; margin-bottom: 5px; font-size: 2.5rem; }
+        .info { color: #8d6e63; margin-bottom: 20px; }
+        
+        .setup-area {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 25px;
+            padding: 15px;
+            background: #efebe9;
+            border-radius: 12px;
+        }
+        .setup-area label { font-weight: bold; }
+        .setup-area input {
+            width: 60px;
+            padding: 8px;
+            border: 1px solid #d7ccc8;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 1rem;
+        }
+
+        .status-box {
+            padding: 12px 25px;
+            border-radius: 12px;
+            font-weight: bold;
+            margin-bottom: 30px;
+            font-size: 1.3rem;
+            display: inline-block;
+        }
+        .p1-turn { background-color: #e3f2fd; color: #1565c0; border: 2px solid #1565c0; }
+        .p2-turn { background-color: #fbe9e7; color: #d84315; border: 2px solid #d84315; }
+        .game-over { background-color: #efebe9; color: #4e342e; border: 2px solid #4e342e; }
+
+        .board-container {
+            overflow: auto;
+            max-height: 500px;
+            padding: 10px;
+            margin-bottom: 20px;
+        }
+        .board {
+            display: inline-grid;
+            gap: 8px;
+            background-color: #a1887f;
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: inset 0 4px 15px rgba(0,0,0,0.2);
+        }
+        .cell {
+            width: 50px;
+            height: 50px;
+            background-color: #6d4c41;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s;
+            box-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .cell:hover:not(.removed) {
+            background-color: #8d6e63;
+            transform: scale(1.08);
+            z-index: 2;
+        }
+        .cell.poison { background-color: #4a148c; box-shadow: 0 0 10px #4a148c; }
+        .cell.poison::after { content: "☠️"; font-size: 28px; }
+        .cell.removed {
+            background-color: transparent;
+            box-shadow: none;
+            cursor: default;
+            visibility: hidden;
+        }
+
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+        .btn {
+            padding: 12px 28px;
+            font-size: 1rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+        .btn-start { background-color: #5d4037; color: white; }
+        .btn-start:hover { background-color: #4e342e; }
+        .btn-reset { background-color: #78909c; color: white; }
+        .btn-reset:hover { background-color: #607d8b; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Chomp!</h1>
+    <p class="info">행과 열의 크기를 정하고 독 초콜릿을 피해 보세요.</p>
+    
+    <div class="setup-area">
+        <label>행(Rows):</label>
+        <input type="number" id="rowInput" value="4" min="1" max="10">
+        <label>열(Cols):</label>
+        <input type="number" id="colInput" value="4" min="1" max="10">
+        <button class="btn btn-start" onclick="createGame()">게임 생성</button>
+    </div>
+
+    <div id="status" class="status-box p1-turn">플레이어 1의 차례</div>
+    
+    <div class="board-container">
+        <div id="board" class="board"></div>
+    </div>
+
+    <div class="controls">
+        <button class="btn btn-reset" onclick="createGame()">다시 시작 (Reset)</button>
+    </div>
+</div>
+
+<script>
+    let rows = 4;
+    let cols = 4;
+    let grid = [];
+    let currentPlayer = 1;
+    let isGameOver = false;
+
+    function createGame() {
+        rows = parseInt(document.getElementById('rowInput').value) || 1;
+        cols = parseInt(document.getElementById('colInput').value) || 1;
+        
+        // 제한 사항 (성능 및 화면 구성 고려)
+        if (rows > 15) rows = 15;
+        if (cols > 15) cols = 15;
+        
+        grid = Array(rows).fill().map(() => Array(cols).fill(true));
+        currentPlayer = 1;
+        isGameOver = false;
+        render();
+    }
+
+    function handleChomp(r, c) {
+        if (isGameOver || !grid[r][c]) return;
+
+        if (r === 0 && c === 0) {
+            isGameOver = true;
+            render();
+            setTimeout(() => alert(`플레이어 ${currentPlayer}가 독 초콜릿을 먹었습니다! 게임 종료.`), 10);
+            return;
+        }
+
+        // 선택한 칸의 오른쪽과 아래를 모두 제거
+        for (let i = r; i < rows; i++) {
+            for (let j = c; j < cols; j++) {
+                grid[i][j] = false;
+            }
+        }
+
+        currentPlayer = currentPlayer === 1 ? 2 : 1;
+        render();
+    }
+
+    function render() {
+        const boardEl = document.getElementById('board');
+        boardEl.style.gridTemplateColumns = `repeat(${cols}, 50px)`;
+        boardEl.innerHTML = '';
+
+        for (let i = 0; i < rows; i++) {
+            for (let j = 0; j < cols; j++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                if (i === 0 && j === 0) cell.classList.add('poison');
+                if (!grid[i][j]) cell.classList.add('removed');
+                
+                cell.onclick = () => handleChomp(i, j);
+                boardEl.appendChild(cell);
+            }
+        }
+
+        const statusEl = document.getElementById('status');
+        if (isGameOver) {
+            statusEl.innerText = `게임 종료! 플레이어 ${currentPlayer === 1 ? 2 : 1} 승리!`;
+            statusEl.className = 'status-box game-over';
+        } else {
+            statusEl.innerText = `플레이어 ${currentPlayer}의 차례`;
+            statusEl.className = `status-box p${currentPlayer}-turn`;
+        }
+    }
+
+    // 초기 게임 생성
+    createGame();
+</script>
+
+</body>
+</html>
